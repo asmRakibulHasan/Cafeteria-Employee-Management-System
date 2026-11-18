@@ -173,3 +173,9 @@ python manage.py runserver
 ```
 
 Open http://127.0.0.1:8000/
+
+Run the tests:
+
+```
+python manage.py test staff
+```
