@@ -482,3 +482,56 @@ td {
         border: none;
     }
 }
+
+.stat-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px;
+}
+
+.stat-cards .card {
+    margin-top: 20px;
+}
+
+.stat-cards span {
+    font-size: 13px;
+    color: #5F6258;
+}
+
+.stat-cards strong {
+    display: block;
+    font-size: 32px;
+    margin: 6px 0;
+}
+
+.stat-cards small {
+    color: #5F6258;
+}
+
+.yellow-card {
+    background: #FDF6E3;
+    border-color: #EBD9A8;
+}
+
+.pending-item {
+    border-bottom: 1px solid #EEE9DD;
+    padding: 10px 0;
+}
+
+.bar {
+    background: #ECE8DE;
+    border-radius: 6px;
+    height: 10px;
+    margin: 4px 0 14px;
+}
+
+.bar div {
+    background: #1F5F4A;
+    border-radius: 6px;
+    height: 10px;
+}
+
+.low {
+    color: #9A2B1A;
+    font-weight: 700;
+}

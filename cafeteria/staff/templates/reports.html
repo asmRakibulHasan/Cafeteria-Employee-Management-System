@@ -1,0 +1,91 @@
+{% extends 'base.html' %}
+
+{% block title %}Reports - CafeStaff{% endblock %}
+
+{% block content %}
+<h1>Monthly report</h1>
+<p class="muted">Attendance and salary summary for {{ month_date|date:"F Y" }}</p>
+
+<div class="card no-print">
+    <form method="get" class="filters">
+        <div>
+            <label for="month">Month</label>
+            <input type="month" name="month" id="month" value="{{ month }}">
+        </div>
+        <div>
+            <button type="submit" class="btn btn-light">Show</button>
+        </div>
+    </form>
+    <p class="muted">Press Ctrl + P (or Cmd + P on Mac) to print this report.</p>
+</div>
+
+<div class="stat-cards">
+    <div class="card">
+        <span>Attendance rate</span>
+        <strong>{% if rate is not None %}{{ rate }}%{% else %}-{% endif %}</strong>
+    </div>
+    <div class="card">
+        <span>Late arrivals</span>
+        <strong>{{ total_late }}</strong>
+    </div>
+    <div class="card">
+        <span>Absent days</span>
+        <strong>{{ total_absent }}</strong>
+    </div>
+    <div class="card">
+        <span>Salary cost</span>
+        <strong>৳ {{ salary_cost }}</strong>
+    </div>
+</div>
+
+<div class="row">
+    <div class="card">
+        <h2>Attendance by department</h2>
+        {% for d in departments %}
+            <div class="top">
+                <span>{{ d.name }}</span>
+                <b>{% if d.percent is not None %}{{ d.percent }}%{% else %}-{% endif %}</b>
+            </div>
+            <div class="bar"><div style="width: {{ d.percent|default:0 }}%"></div></div>
+        {% endfor %}
+        <p class="muted">Attendance % = (Present + Late) ÷ marked days. Approved leave is not counted as absent.</p>
+    </div>
+
+    <div class="card" style="flex: 2">
+        <h2>Employee summary</h2>
+        <div class="table-box">
+            <table>
+                <tr>
+                    <th>Employee</th>
+                    <th>Dept.</th>
+                    <th>Present</th>
+                    <th>Late</th>
+                    <th>Absent</th>
+                    <th>Leave</th>
+                    <th>Attendance</th>
+                </tr>
+                {% for r in rows %}
+                <tr>
+                    <td>{{ r.employee.name }}</td>
+                    <td class="muted">{{ r.employee.department.name }}</td>
+                    <td>{{ r.present }}</td>
+                    <td>{{ r.late }}</td>
+                    <td>{{ r.absent }}</td>
+                    <td>{{ r.leave }}</td>
+                    <td>
+                        {% if r.percent is None %}
+                            <span class="muted">-</span>
+                        {% elif r.percent < 85 %}
+                            <span class="low">{{ r.percent }}%</span>
+                        {% else %}
+                            {{ r.percent }}%
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </table>
+        </div>
+        <p class="muted">Red = below 85% attendance.</p>
+    </div>
+</div>
+{% endblock %}

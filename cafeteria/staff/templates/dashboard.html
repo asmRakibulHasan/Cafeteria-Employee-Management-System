@@ -3,10 +3,98 @@
 {% block title %}Dashboard - CafeStaff{% endblock %}
 
 {% block content %}
-<h1>Good morning, {{ user.first_name }}</h1>
-<p class="muted">{% now "l, j F Y" %}</p>
+<div class="top">
+    <div>
+        <h1>{{ greeting }}, {{ user.first_name }}</h1>
+        <p class="muted">{% now "l, j F Y" %}</p>
+    </div>
+    <div class="buttons">
+        <a href="{% url 'attendance' %}" class="btn btn-light">Mark today's attendance</a>
+        <a href="{% url 'employee_add' %}" class="btn">+ Add employee</a>
+    </div>
+</div>
 
-<div class="card">
-    <p>Dashboard is coming soon.</p>
+<div class="stat-cards">
+    <div class="card">
+        <span>Total employees</span>
+        <strong>{{ total_employees }}</strong>
+        <small>{{ total_departments }} departments</small>
+    </div>
+    <div class="card">
+        <span>Present today</span>
+        <strong>{{ present }}</strong>
+        <small>{{ late }} came late</small>
+    </div>
+    <div class="card">
+        <span>On leave today</span>
+        <strong>{{ leaves_today.count }}</strong>
+        <small>{% for l in leaves_today %}{{ l.employee.name }}{% if not forloop.last %}, {% endif %}{% empty %}Nobody{% endfor %}</small>
+    </div>
+    <div class="card yellow-card">
+        <span>Pending leave requests</span>
+        <strong>{{ pending.count }}</strong>
+        <small><a href="{% url 'leave_list' %}">Review now →</a></small>
+    </div>
+</div>
+
+<div class="row">
+    <div class="card" style="flex: 2">
+        <div class="top">
+            <h2>Who is on duty today</h2>
+            <a href="{% url 'shifts' %}">Full schedule</a>
+        </div>
+        <div class="table-box">
+            <table>
+                <tr>
+                    <th>Employee</th>
+                    <th>Department</th>
+                    <th>Shift</th>
+                    <th>Status</th>
+                </tr>
+                {% for d in duty %}
+                <tr>
+                    <td>{{ d.assignment.employee.name }}</td>
+                    <td class="muted">{{ d.assignment.employee.department.name }}</td>
+                    <td>{{ d.assignment.shift.name }} {{ d.assignment.shift.start_time|time:"H:i" }}–{{ d.assignment.shift.end_time|time:"H:i" }}</td>
+                    <td>
+                        {% if d.status == 'Present' %}<span class="badge green">Present</span>{% endif %}
+                        {% if d.status == 'Late' %}<span class="badge yellow">Late</span>{% endif %}
+                        {% if d.status == 'Absent' %}<span class="badge red">Absent</span>{% endif %}
+                        {% if d.status == 'On leave' %}<span class="badge red">On leave</span>{% endif %}
+                        {% if d.status == 'Not yet' %}<span class="badge grey">Not yet</span>{% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="4" class="muted">No shifts for today. <a href="{% url 'shifts' %}">Assign shifts</a></td></tr>
+                {% endfor %}
+            </table>
+        </div>
+    </div>
+
+    <div style="flex: 1">
+        <div class="card">
+            <h2>Leave waiting for you</h2>
+            {% for l in pending|slice:":3" %}
+            <div class="pending-item">
+                <b>{{ l.employee.name }}</b><br>
+                <span class="muted">{{ l.from_date|date:"j M" }} - {{ l.to_date|date:"j M" }} · {{ l.reason }}</span>
+                <form method="post" action="{% url 'leave_update' l.id %}" class="buttons">
+                    {% csrf_token %}
+                    <button type="submit" name="status" value="Approved" class="btn btn-small">Approve</button>
+                    <button type="submit" name="status" value="Rejected" class="btn btn-red btn-small">Reject</button>
+                </form>
+            </div>
+            {% empty %}
+            <p class="muted">No pending requests.</p>
+            {% endfor %}
+        </div>
+
+        <div class="card">
+            <h2>{{ last_month_date|date:"F" }} salary</h2>
+            <strong style="font-size: 26px">৳ {{ salary_total }}</strong>
+            <p class="muted">{{ paid }} of {{ payroll_count }} employees paid</p>
+            <a href="/payroll/?month={{ last_month }}">Open payroll →</a>
+        </div>
+    </div>
 </div>
 {% endblock %}

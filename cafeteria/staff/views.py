@@ -33,7 +33,58 @@ def logout_view(request):
 def dashboard(request):
     if not request.user.is_staff:
         return redirect('my_panel')
-    return render(request, 'dashboard.html')
+
+    today = date.today()
+    hour = datetime.now().hour
+    if hour < 12:
+        greeting = 'Good morning'
+    elif hour < 17:
+        greeting = 'Good afternoon'
+    else:
+        greeting = 'Good evening'
+
+    present = Attendance.objects.filter(date=today, status='Present').count()
+    late = Attendance.objects.filter(date=today, status='Late').count()
+    leaves_today = LeaveRequest.objects.filter(status='Approved', from_date__lte=today, to_date__gte=today)
+    pending = LeaveRequest.objects.filter(status='Pending').order_by('from_date')
+
+    duty = []
+    for a in ShiftAssignment.objects.filter(date=today).order_by('shift__start_time'):
+        att = Attendance.objects.filter(employee=a.employee, date=today).first()
+        if leaves_today.filter(employee=a.employee).exists():
+            status = 'On leave'
+        elif att:
+            status = att.status
+        else:
+            status = 'Not yet'
+        duty.append({'assignment': a, 'status': status})
+
+    first_day = today.replace(day=1)
+    last_month = (first_day - timedelta(days=1)).strftime('%Y-%m')
+    last_month_date = first_day - timedelta(days=1)
+    payrolls = Payroll.objects.filter(month=last_month)
+    salary_total = 0
+    paid = 0
+    for p in payrolls:
+        salary_total = salary_total + p.net_salary
+        if p.is_paid:
+            paid = paid + 1
+
+    return render(request, 'dashboard.html', {
+        'greeting': greeting,
+        'total_employees': Employee.objects.filter(is_active=True).count(),
+        'total_departments': Department.objects.count(),
+        'present': present + late,
+        'late': late,
+        'leaves_today': leaves_today,
+        'pending': pending,
+        'duty': duty,
+        'last_month': last_month,
+        'last_month_date': last_month_date,
+        'salary_total': salary_total,
+        'payroll_count': payrolls.count(),
+        'paid': paid,
+    })
 
 
 @login_required
@@ -393,6 +444,85 @@ def salary_slip(request, id):
     month_date = datetime.strptime(p.month + '-01', '%Y-%m-%d').date()
     per_day = round(p.basic / 30)
     return render(request, 'salary_slip.html', {'p': p, 'month_date': month_date, 'per_day': per_day})
+
+
+@login_required
+def reports(request):
+    if not request.user.is_staff:
+        return redirect('my_panel')
+
+    month = request.GET.get('month', date.today().strftime('%Y-%m'))
+    month_date = datetime.strptime(month + '-01', '%Y-%m-%d').date()
+
+    rows = []
+    total_present = 0
+    total_late = 0
+    total_absent = 0
+    for e in Employee.objects.filter(is_active=True).order_by('id'):
+        month_att = Attendance.objects.filter(employee=e, date__year=month_date.year, date__month=month_date.month)
+        present = month_att.filter(status='Present').count()
+        late = month_att.filter(status='Late').count()
+        absent = month_att.filter(status='Absent').count()
+
+        leave_days = 0
+        for l in LeaveRequest.objects.filter(employee=e, status='Approved'):
+            day = l.from_date
+            while day <= l.to_date:
+                if day.year == month_date.year and day.month == month_date.month and day.weekday() != 4:
+                    leave_days = leave_days + 1
+                day = day + timedelta(days=1)
+
+        marked = present + late + absent
+        if marked > 0:
+            percent = round((present + late) * 100 / marked)
+        else:
+            percent = None
+
+        rows.append({
+            'employee': e,
+            'present': present,
+            'late': late,
+            'absent': absent,
+            'leave': leave_days,
+            'percent': percent,
+        })
+        total_present = total_present + present
+        total_late = total_late + late
+        total_absent = total_absent + absent
+
+    departments = []
+    for d in Department.objects.all():
+        d_present = 0
+        d_marked = 0
+        for row in rows:
+            if row['employee'].department == d:
+                d_present = d_present + row['present'] + row['late']
+                d_marked = d_marked + row['present'] + row['late'] + row['absent']
+        if d_marked > 0:
+            departments.append({'name': d.name, 'percent': round(d_present * 100 / d_marked)})
+        else:
+            departments.append({'name': d.name, 'percent': None})
+
+    total_marked = total_present + total_late + total_absent
+    if total_marked > 0:
+        rate = round((total_present + total_late) * 100 / total_marked)
+    else:
+        rate = None
+
+    salary_cost = 0
+    for p in Payroll.objects.filter(month=month):
+        salary_cost = salary_cost + p.net_salary
+
+    return render(request, 'reports.html', {
+        'month': month,
+        'month_date': month_date,
+        'rows': rows,
+        'departments': departments,
+        'rate': rate,
+        'total_late': total_late,
+        'total_absent': total_absent,
+        'salary_cost': salary_cost,
+    })
 
 
 @login_required
