@@ -168,7 +168,7 @@ All views are normal functions in `views.py`. Each one uses `@login_required`. M
 ```
 pip install django
 python manage.py migrate
-python manage.py createsuperuser
+python manage.py shell < sample_data.py
 python manage.py runserver
 ```
 
