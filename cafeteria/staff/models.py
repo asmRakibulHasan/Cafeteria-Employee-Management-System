@@ -84,6 +84,9 @@ class LeaveRequest(models.Model):
     status = models.CharField(max_length=10, choices=STATUS_CHOICES, default='Pending')
     applied_on = models.DateField(auto_now_add=True)
 
+    def days(self):
+        return (self.to_date - self.from_date).days + 1
+
     def __str__(self):
         return self.employee.name + " - " + str(self.from_date) + " - " + self.status
 

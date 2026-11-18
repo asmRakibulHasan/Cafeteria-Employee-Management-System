@@ -3,10 +3,69 @@
 {% block title %}My Panel - CafeStaff{% endblock %}
 
 {% block content %}
-<h1>Assalamu alaikum, {{ user.employee.name }}</h1>
+<h1>Assalamu alaikum, {{ employee.name }}</h1>
 <p class="muted">{% now "l, j F Y" %}</p>
 
-<div class="card">
-    <p>My Panel is coming soon.</p>
+<div class="row">
+    <div class="card">
+        <h2>Apply for leave</h2>
+        <p class="muted">Leave left this year: <b>{{ leave_left }} of 14 days</b></p>
+
+        {% if sent %}
+            <p class="success">Request sent to the manager. You will see the status below.</p>
+        {% endif %}
+
+        {% if form.non_field_errors %}
+            <p class="error">{{ form.non_field_errors.0 }}</p>
+        {% endif %}
+
+        <form method="post">
+            {% csrf_token %}
+            <div class="grid">
+                <div>
+                    <label for="id_from_date">From</label>
+                    {{ form.from_date }}
+                    {{ form.from_date.errors }}
+                </div>
+                <div>
+                    <label for="id_to_date">To</label>
+                    {{ form.to_date }}
+                    {{ form.to_date.errors }}
+                </div>
+            </div>
+            <label for="id_leave_type">Type</label>
+            {{ form.leave_type }}
+            <label for="id_reason">Reason</label>
+            {{ form.reason }}
+            {{ form.reason.errors }}
+            <div class="buttons">
+                <button type="submit" class="btn">Send request</button>
+            </div>
+        </form>
+    </div>
+
+    <div class="card">
+        <h2>My leave requests</h2>
+        <table>
+            <tr>
+                <th>Dates</th>
+                <th>Type</th>
+                <th>Status</th>
+            </tr>
+            {% for l in my_leaves %}
+            <tr>
+                <td>{{ l.from_date|date:"j M" }} - {{ l.to_date|date:"j M" }}</td>
+                <td>{{ l.leave_type }}</td>
+                <td>
+                    {% if l.status == 'Approved' %}<span class="badge green">Approved</span>{% endif %}
+                    {% if l.status == 'Pending' %}<span class="badge yellow">Pending</span>{% endif %}
+                    {% if l.status == 'Rejected' %}<span class="badge red">Rejected</span>{% endif %}
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="3" class="muted">No leave requests yet.</td></tr>
+            {% endfor %}
+        </table>
+    </div>
 </div>
 {% endblock %}

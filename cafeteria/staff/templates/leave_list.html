@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+
+{% block title %}Leave Requests - CafeStaff{% endblock %}
+
+{% block content %}
+<h1>Leave requests</h1>
+<p class="muted">Each employee gets 14 leave days per year</p>
+
+<div class="card">
+    <div class="tabs">
+        <a href="?status=Pending" {% if status == 'Pending' %}class="active"{% endif %}>Pending ({{ pending_count }})</a>
+        <a href="?status=Approved" {% if status == 'Approved' %}class="active"{% endif %}>Approved ({{ approved_count }})</a>
+        <a href="?status=Rejected" {% if status == 'Rejected' %}class="active"{% endif %}>Rejected ({{ rejected_count }})</a>
+        <a href="?status=All" {% if status == 'All' %}class="active"{% endif %}>All ({{ all_count }})</a>
+    </div>
+
+    <div class="table-box">
+        <table>
+            <tr>
+                <th>Employee</th>
+                <th>Type</th>
+                <th>From</th>
+                <th>To</th>
+                <th>Days</th>
+                <th>Reason</th>
+                <th>Applied</th>
+                <th>Status</th>
+                <th>Action</th>
+            </tr>
+            {% for row in rows %}
+            <tr>
+                <td>
+                    {{ row.leave.employee.name }}<br>
+                    <span class="muted">{{ row.used }} of 14 days used</span>
+                </td>
+                <td>{{ row.leave.leave_type }}</td>
+                <td>{{ row.leave.from_date|date:"j M" }}</td>
+                <td>{{ row.leave.to_date|date:"j M" }}</td>
+                <td>{{ row.leave.days }}</td>
+                <td>{{ row.leave.reason }}</td>
+                <td class="muted">{{ row.leave.applied_on|date:"j M" }}</td>
+                <td>
+                    {% if row.leave.status == 'Approved' %}<span class="badge green">Approved</span>{% endif %}
+                    {% if row.leave.status == 'Pending' %}<span class="badge yellow">Pending</span>{% endif %}
+                    {% if row.leave.status == 'Rejected' %}<span class="badge red">Rejected</span>{% endif %}
+                </td>
+                <td>
+                    {% if row.leave.status == 'Pending' %}
+                    <form method="post" action="{% url 'leave_update' row.leave.id %}" class="inline">
+                        {% csrf_token %}
+                        <button type="submit" name="status" value="Approved" class="btn btn-small">Approve</button>
+                        <button type="submit" name="status" value="Rejected" class="btn btn-red btn-small">Reject</button>
+                    </form>
+                    {% else %}
+                        <span class="muted">Done</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="9" class="muted">Nothing here.</td></tr>
+            {% endfor %}
+        </table>
+    </div>
+</div>
+{% endblock %}

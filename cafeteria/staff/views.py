@@ -4,7 +4,7 @@ from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 from .models import Department, Employee, Shift, ShiftAssignment, Attendance, LeaveRequest
-from .forms import EmployeeForm
+from .forms import EmployeeForm, LeaveForm
 
 
 def login_view(request):
@@ -130,11 +130,6 @@ def employee_detail(request, id):
     late = month_att.filter(status='Late').count()
     absent = month_att.filter(status='Absent').count()
 
-    leave_used = 0
-    for leave in leaves:
-        if leave.status == 'Approved' and leave.from_date.year == today.year:
-            leave_used = leave_used + (leave.to_date - leave.from_date).days + 1
-
     return render(request, 'employee_detail.html', {
         'employee': employee,
         'attendances': attendances,
@@ -142,7 +137,7 @@ def employee_detail(request, id):
         'present': present,
         'late': late,
         'absent': absent,
-        'leave_used': leave_used,
+        'leave_used': leave_used(employee, today.year),
     })
 
 
@@ -292,6 +287,80 @@ def attendance(request):
     })
 
 
+def leave_used(employee, year):
+    total = 0
+    for leave in LeaveRequest.objects.filter(employee=employee, status='Approved', from_date__year=year):
+        total = total + leave.days()
+    return total
+
+
+@login_required
+def leave_list(request):
+    if not request.user.is_staff:
+        return redirect('my_panel')
+
+    status = request.GET.get('status', 'Pending')
+    if status == 'All':
+        leaves = LeaveRequest.objects.all().order_by('-applied_on')
+    else:
+        leaves = LeaveRequest.objects.filter(status=status).order_by('-applied_on')
+
+    rows = []
+    for l in leaves:
+        rows.append({'leave': l, 'used': leave_used(l.employee, l.from_date.year)})
+
+    return render(request, 'leave_list.html', {
+        'rows': rows,
+        'status': status,
+        'pending_count': LeaveRequest.objects.filter(status='Pending').count(),
+        'approved_count': LeaveRequest.objects.filter(status='Approved').count(),
+        'rejected_count': LeaveRequest.objects.filter(status='Rejected').count(),
+        'all_count': LeaveRequest.objects.count(),
+    })
+
+
+@login_required
+def leave_update(request, id):
+    if not request.user.is_staff:
+        return redirect('my_panel')
+
+    leave = get_object_or_404(LeaveRequest, id=id)
+    if request.method == 'POST':
+        leave.status = request.POST['status']
+        leave.save()
+    return redirect('leave_list')
+
+
 @login_required
 def my_panel(request):
-    return render(request, 'my_panel.html')
+    if not hasattr(request.user, 'employee'):
+        return redirect('dashboard')
+
+    employee = request.user.employee
+    year = date.today().year
+    used = leave_used(employee, year)
+    sent = False
+
+    if request.method == 'POST':
+        form = LeaveForm(request.POST)
+        if form.is_valid():
+            leave = form.save(commit=False)
+            if used + leave.days() > 14:
+                form.add_error(None, 'You have only ' + str(14 - used) + ' leave days left this year.')
+            else:
+                leave.employee = employee
+                leave.save()
+                sent = True
+                form = LeaveForm()
+    else:
+        form = LeaveForm()
+
+    my_leaves = LeaveRequest.objects.filter(employee=employee).order_by('-applied_on')
+
+    return render(request, 'my_panel.html', {
+        'employee': employee,
+        'form': form,
+        'sent': sent,
+        'my_leaves': my_leaves,
+        'leave_left': 14 - used,
+    })

@@ -424,3 +424,30 @@ td {
     width: 16px;
     height: 16px;
 }
+
+.tabs {
+    display: flex;
+    gap: 4px;
+    background: #ECE8DE;
+    padding: 4px;
+    border-radius: 8px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+}
+
+.tabs a {
+    padding: 8px 16px;
+    border-radius: 6px;
+    color: #5F6258;
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.tabs a.active {
+    background: #fff;
+    color: #23261F;
+}
+
+.inline {
+    display: inline;
+}
