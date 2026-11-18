@@ -1,0 +1,78 @@
+{% extends 'base.html' %}
+
+{% block title %}Employees - CafeStaff{% endblock %}
+
+{% block content %}
+<div class="top">
+    <div>
+        <h1>Employees</h1>
+        <p class="muted">{{ employees.count }} employees shown</p>
+    </div>
+    <a href="{% url 'employee_add' %}" class="btn">+ Add employee</a>
+</div>
+
+<div class="card">
+    <form method="get" class="filters">
+        <div>
+            <label for="search">Search by name or phone</label>
+            <input type="text" name="search" id="search" value="{{ search }}" placeholder="e.g. Rahim or 0171">
+        </div>
+        <div>
+            <label for="department">Department</label>
+            <select name="department" id="department">
+                <option value="">All departments</option>
+                {% for d in departments %}
+                    <option value="{{ d.id }}" {% if d.id|stringformat:"s" == dept %}selected{% endif %}>{{ d.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <button type="submit" class="btn">Search</button>
+            <a href="{% url 'employee_list' %}" class="btn btn-light">Clear</a>
+        </div>
+    </form>
+
+    <div class="table-box">
+        <table>
+            <tr>
+                <th>#</th>
+                <th>Name</th>
+                <th>Position</th>
+                <th>Department</th>
+                <th>Phone</th>
+                <th>Joined</th>
+                <th>Basic salary</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+            {% for e in employees %}
+            <tr>
+                <td class="muted">{{ e.id }}</td>
+                <td><a href="{% url 'employee_detail' e.id %}">{{ e.name }}</a></td>
+                <td>{{ e.position }}</td>
+                <td class="muted">{{ e.department.name }}</td>
+                <td class="muted">{{ e.phone }}</td>
+                <td class="muted">{{ e.join_date|date:"d M Y" }}</td>
+                <td>৳ {{ e.basic_salary }}</td>
+                <td>
+                    {% if e.is_active %}
+                        <span class="badge green">Active</span>
+                    {% else %}
+                        <span class="badge grey">Inactive</span>
+                    {% endif %}
+                </td>
+                <td>
+                    <a href="{% url 'employee_detail' e.id %}" class="btn btn-light btn-small">View</a>
+                    <a href="{% url 'employee_edit' e.id %}" class="btn btn-light btn-small">Edit</a>
+                    <a href="{% url 'employee_delete' e.id %}" class="btn btn-red btn-small">Delete</a>
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="9" class="muted">No employee found.</td>
+            </tr>
+            {% endfor %}
+        </table>
+    </div>
+</div>
+{% endblock %}

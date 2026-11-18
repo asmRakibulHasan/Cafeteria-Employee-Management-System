@@ -1,0 +1,93 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ title }} - CafeStaff{% endblock %}
+
+{% block content %}
+<p class="muted"><a href="{% url 'employee_list' %}">Employees</a> / {{ title }}</p>
+<h1>{{ title }}</h1>
+
+<form method="post">
+    {% csrf_token %}
+
+    {% if error %}
+        <p class="error">{{ error }}</p>
+    {% endif %}
+
+    <div class="card">
+        <h2>Personal information</h2>
+        <div class="grid">
+            <div>
+                <label for="id_name">Full name *</label>
+                {{ form.name }}
+                {{ form.name.errors }}
+            </div>
+            <div>
+                <label for="id_phone">Phone number *</label>
+                {{ form.phone }}
+                {{ form.phone.errors }}
+            </div>
+            <div>
+                <label for="id_email">Email</label>
+                {{ form.email }}
+                {{ form.email.errors }}
+            </div>
+            <div>
+                <label for="id_gender">Gender *</label>
+                {{ form.gender }}
+                {{ form.gender.errors }}
+            </div>
+        </div>
+        <label for="id_address">Address</label>
+        {{ form.address }}
+    </div>
+
+    <div class="card">
+        <h2>Job details</h2>
+        <div class="grid">
+            <div>
+                <label for="id_department">Department *</label>
+                {{ form.department }}
+                {{ form.department.errors }}
+            </div>
+            <div>
+                <label for="id_position">Position *</label>
+                {{ form.position }}
+                {{ form.position.errors }}
+            </div>
+            <div>
+                <label for="id_join_date">Joining date *</label>
+                {{ form.join_date }}
+                {{ form.join_date.errors }}
+            </div>
+            <div>
+                <label for="id_basic_salary">Basic salary (৳ per month) *</label>
+                {{ form.basic_salary }}
+                {{ form.basic_salary.errors }}
+            </div>
+        </div>
+        <label class="check">{{ form.is_active }} Active employee</label>
+    </div>
+
+    {% if is_add %}
+    <div class="card">
+        <h2>Login account</h2>
+        <p class="muted">The employee uses this to see shifts, salary and apply for leave.</p>
+        <div class="grid">
+            <div>
+                <label for="username">Username *</label>
+                <input type="text" name="username" id="username" value="{{ username }}" required>
+            </div>
+            <div>
+                <label for="password">Password *</label>
+                <input type="password" name="password" id="password" required>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="buttons">
+        <button type="submit" class="btn">Save employee</button>
+        <a href="{% url 'employee_list' %}" class="btn btn-light">Cancel</a>
+    </div>
+</form>
+{% endblock %}

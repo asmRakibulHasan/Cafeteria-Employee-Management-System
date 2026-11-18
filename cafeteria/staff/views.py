@@ -1,6 +1,10 @@
-from django.shortcuts import render, redirect
+from datetime import date
+from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.models import User
+from .models import Department, Employee, Attendance, LeaveRequest
+from .forms import EmployeeForm
 
 
 def login_view(request):
@@ -30,6 +34,132 @@ def dashboard(request):
     if not request.user.is_staff:
         return redirect('my_panel')
     return render(request, 'dashboard.html')
+
+
+@login_required
+def employee_list(request):
+    if not request.user.is_staff:
+        return redirect('my_panel')
+
+    search = request.GET.get('search', '')
+    dept = request.GET.get('department', '')
+
+    employees = Employee.objects.all().order_by('id')
+    if search != '':
+        employees = employees.filter(name__icontains=search) | employees.filter(phone__icontains=search)
+    if dept != '':
+        employees = employees.filter(department__id=dept)
+
+    departments = Department.objects.all()
+    return render(request, 'employee_list.html', {
+        'employees': employees,
+        'departments': departments,
+        'search': search,
+        'dept': dept,
+    })
+
+
+@login_required
+def employee_add(request):
+    if not request.user.is_staff:
+        return redirect('my_panel')
+
+    error = ''
+    username = ''
+    if request.method == 'POST':
+        form = EmployeeForm(request.POST)
+        username = request.POST['username']
+        password = request.POST['password']
+
+        if User.objects.filter(username=username).exists():
+            error = 'This username is already taken.'
+        elif len(password) < 6:
+            error = 'Password must be at least 6 characters.'
+        elif form.is_valid():
+            user = User.objects.create_user(username=username, password=password)
+            employee = form.save(commit=False)
+            employee.user = user
+            employee.save()
+            return redirect('employee_list')
+    else:
+        form = EmployeeForm()
+
+    return render(request, 'employee_form.html', {
+        'form': form,
+        'title': 'Add employee',
+        'is_add': True,
+        'error': error,
+        'username': username,
+    })
+
+
+@login_required
+def employee_edit(request, id):
+    if not request.user.is_staff:
+        return redirect('my_panel')
+
+    employee = get_object_or_404(Employee, id=id)
+    if request.method == 'POST':
+        form = EmployeeForm(request.POST, instance=employee)
+        if form.is_valid():
+            form.save()
+            return redirect('employee_detail', id=employee.id)
+    else:
+        form = EmployeeForm(instance=employee)
+
+    return render(request, 'employee_form.html', {
+        'form': form,
+        'title': 'Edit employee',
+        'is_add': False,
+    })
+
+
+@login_required
+def employee_detail(request, id):
+    if not request.user.is_staff:
+        return redirect('my_panel')
+
+    employee = get_object_or_404(Employee, id=id)
+    today = date.today()
+
+    attendances = Attendance.objects.filter(employee=employee).order_by('-date')[:10]
+    leaves = LeaveRequest.objects.filter(employee=employee).order_by('-from_date')
+
+    month_att = Attendance.objects.filter(employee=employee, date__year=today.year, date__month=today.month)
+    present = month_att.filter(status='Present').count()
+    late = month_att.filter(status='Late').count()
+    absent = month_att.filter(status='Absent').count()
+
+    leave_used = 0
+    for leave in leaves:
+        if leave.status == 'Approved' and leave.from_date.year == today.year:
+            leave_used = leave_used + (leave.to_date - leave.from_date).days + 1
+
+    return render(request, 'employee_detail.html', {
+        'employee': employee,
+        'attendances': attendances,
+        'leaves': leaves,
+        'present': present,
+        'late': late,
+        'absent': absent,
+        'leave_used': leave_used,
+    })
+
+
+@login_required
+def employee_delete(request, id):
+    if not request.user.is_staff:
+        return redirect('my_panel')
+
+    employee = get_object_or_404(Employee, id=id)
+    if request.method == 'POST':
+        if employee.user:
+            employee.user.delete()
+        else:
+            employee.delete()
+        return redirect('employee_list')
+
+    return render(request, 'employee_delete.html', {'employee': employee})
 
 
 @login_required

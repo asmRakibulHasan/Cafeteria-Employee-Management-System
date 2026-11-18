@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+
+{% block title %}Delete employee - CafeStaff{% endblock %}
+
+{% block content %}
+<h1>Delete employee</h1>
+
+<div class="card">
+    <p>Are you sure you want to delete <b>{{ employee.name }}</b>?</p>
+    <p class="muted">Their login account, attendance, leave and salary records will also be deleted.</p>
+
+    <form method="post" class="buttons">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-red">Yes, delete</button>
+        <a href="{% url 'employee_list' %}" class="btn btn-light">Cancel</a>
+    </form>
+</div>
+{% endblock %}

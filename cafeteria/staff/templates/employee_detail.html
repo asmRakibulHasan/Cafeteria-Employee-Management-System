@@ -1,0 +1,95 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ employee.name }} - CafeStaff{% endblock %}
+
+{% block content %}
+<p class="muted"><a href="{% url 'employee_list' %}">Employees</a> / {{ employee.name }}</p>
+
+<div class="top">
+    <div>
+        <h1>
+            {{ employee.name }}
+            {% if employee.is_active %}
+                <span class="badge green">Active</span>
+            {% else %}
+                <span class="badge grey">Inactive</span>
+            {% endif %}
+        </h1>
+        <p class="muted">{{ employee.position }} · {{ employee.department.name }} · Employee ID #{{ employee.id }}</p>
+    </div>
+    <a href="{% url 'employee_edit' employee.id %}" class="btn">Edit details</a>
+</div>
+
+<div class="row">
+    <div class="card">
+        <h2>Details</h2>
+        <table>
+            <tr><td class="muted">Phone</td><td>{{ employee.phone }}</td></tr>
+            <tr><td class="muted">Email</td><td>{{ employee.email|default:"-" }}</td></tr>
+            <tr><td class="muted">Gender</td><td>{{ employee.gender }}</td></tr>
+            <tr><td class="muted">Joined</td><td>{{ employee.join_date|date:"d M Y" }}</td></tr>
+            <tr><td class="muted">Basic salary</td><td>৳ {{ employee.basic_salary }} / month</td></tr>
+            <tr><td class="muted">Username</td><td>{{ employee.user.username|default:"-" }}</td></tr>
+            <tr><td class="muted">Address</td><td>{{ employee.address|default:"-" }}</td></tr>
+        </table>
+    </div>
+
+    <div class="card">
+        <h2>This month</h2>
+        <p><span class="badge green">{{ present }} Present</span></p>
+        <p><span class="badge yellow">{{ late }} Late</span></p>
+        <p><span class="badge red">{{ absent }} Absent</span></p>
+        <p class="muted">Leave used this year: <b>{{ leave_used }} of 14 days</b></p>
+    </div>
+</div>
+
+<div class="row">
+    <div class="card">
+        <h2>Recent attendance</h2>
+        <table>
+            <tr>
+                <th>Date</th>
+                <th>Status</th>
+                <th>Note</th>
+            </tr>
+            {% for a in attendances %}
+            <tr>
+                <td>{{ a.date|date:"D, d M" }}</td>
+                <td>
+                    {% if a.status == 'Present' %}<span class="badge green">Present</span>{% endif %}
+                    {% if a.status == 'Late' %}<span class="badge yellow">Late</span>{% endif %}
+                    {% if a.status == 'Absent' %}<span class="badge red">Absent</span>{% endif %}
+                </td>
+                <td class="muted">{{ a.note }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="3" class="muted">No attendance yet.</td></tr>
+            {% endfor %}
+        </table>
+    </div>
+
+    <div class="card">
+        <h2>Leave history</h2>
+        <table>
+            <tr>
+                <th>Dates</th>
+                <th>Reason</th>
+                <th>Status</th>
+            </tr>
+            {% for l in leaves %}
+            <tr>
+                <td>{{ l.from_date|date:"d M" }} - {{ l.to_date|date:"d M" }}</td>
+                <td>{{ l.reason }}</td>
+                <td>
+                    {% if l.status == 'Approved' %}<span class="badge green">Approved</span>{% endif %}
+                    {% if l.status == 'Pending' %}<span class="badge yellow">Pending</span>{% endif %}
+                    {% if l.status == 'Rejected' %}<span class="badge red">Rejected</span>{% endif %}
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="3" class="muted">No leave yet.</td></tr>
+            {% endfor %}
+        </table>
+    </div>
+</div>
+{% endblock %}
