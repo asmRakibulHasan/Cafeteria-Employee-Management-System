@@ -4,12 +4,82 @@
 
 {% block content %}
 <h1>Assalamu alaikum, {{ employee.name }}</h1>
-<p class="muted">{% now "l, j F Y" %}</p>
+<p class="muted">{% now "l, j F Y" %} · {{ employee.position }} · {{ employee.department.name }}</p>
+
+<div class="stat-cards">
+    <div class="card">
+        <span>Today's shift</span>
+        {% for a in today_shifts %}
+            <strong style="font-size: 22px">{{ a.shift.name }} · {{ a.shift.start_time|time:"H:i" }}–{{ a.shift.end_time|time:"H:i" }}</strong>
+        {% empty %}
+            <strong style="font-size: 22px">No shift today</strong>
+        {% endfor %}
+        <small>
+            {% if today_attendance %}
+                You are marked {{ today_attendance.status }}
+            {% else %}
+                Attendance not marked yet
+            {% endif %}
+        </small>
+    </div>
+    <div class="card">
+        <span>Leave left this year</span>
+        <strong>{{ leave_left }} of 14</strong>
+        <small>days</small>
+    </div>
+    <div class="card">
+        <span>Last net salary</span>
+        {% if last_slip %}
+            <strong>৳ {{ last_slip.net_salary }}</strong>
+            <small>{{ last_slip.month }} · {% if last_slip.is_paid %}Paid{% else %}Unpaid{% endif %}</small>
+        {% else %}
+            <strong>-</strong>
+            <small>No salary yet</small>
+        {% endif %}
+    </div>
+</div>
+
+<div class="row">
+    <div class="card">
+        <h2>My shifts this week</h2>
+        <table>
+            {% for w in week %}
+            <tr {% if w.day == today %}class="today-row"{% endif %}>
+                <td>{{ w.day|date:"D j M" }}{% if w.day == today %} · <b>Today</b>{% endif %}</td>
+                <td>
+                    {% for a in w.shifts %}
+                        {{ a.shift.name }} <span class="muted">{{ a.shift.start_time|time:"H:i" }}–{{ a.shift.end_time|time:"H:i" }}</span><br>
+                    {% empty %}
+                        <span class="muted">Off</span>
+                    {% endfor %}
+                </td>
+            </tr>
+            {% endfor %}
+        </table>
+    </div>
+
+    <div class="card">
+        <h2>My attendance</h2>
+        <table>
+            {% for a in attendances %}
+            <tr>
+                <td>{{ a.date|date:"D, j M" }}</td>
+                <td>
+                    {% if a.status == 'Present' %}<span class="badge green">Present</span>{% endif %}
+                    {% if a.status == 'Late' %}<span class="badge yellow">Late</span>{% endif %}
+                    {% if a.status == 'Absent' %}<span class="badge red">Absent</span>{% endif %}
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td class="muted">No attendance yet.</td></tr>
+            {% endfor %}
+        </table>
+    </div>
+</div>
 
 <div class="row">
     <div class="card">
         <h2>Apply for leave</h2>
-        <p class="muted">Leave left this year: <b>{{ leave_left }} of 14 days</b></p>
 
         {% if sent %}
             <p class="success">Request sent to the manager. You will see the status below.</p>
@@ -42,16 +112,9 @@
                 <button type="submit" class="btn">Send request</button>
             </div>
         </form>
-    </div>
 
-    <div class="card">
-        <h2>My leave requests</h2>
+        <h2 style="margin-top: 24px">My leave requests</h2>
         <table>
-            <tr>
-                <th>Dates</th>
-                <th>Type</th>
-                <th>Status</th>
-            </tr>
             {% for l in my_leaves %}
             <tr>
                 <td>{{ l.from_date|date:"j M" }} - {{ l.to_date|date:"j M" }}</td>
@@ -63,8 +126,31 @@
                 </td>
             </tr>
             {% empty %}
-            <tr><td colspan="3" class="muted">No leave requests yet.</td></tr>
+            <tr><td class="muted">No leave requests yet.</td></tr>
             {% endfor %}
+        </table>
+    </div>
+
+    <div class="card">
+        <h2>Salary slips</h2>
+        <table>
+            {% for p in slips %}
+            <tr>
+                <td>{{ p.month }}</td>
+                <td>Net ৳ {{ p.net_salary }}</td>
+                <td><a href="{% url 'salary_slip' p.id %}" class="btn btn-light btn-small">View slip</a></td>
+            </tr>
+            {% empty %}
+            <tr><td class="muted">No salary slips yet.</td></tr>
+            {% endfor %}
+        </table>
+
+        <h2 style="margin-top: 24px">My details</h2>
+        <table>
+            <tr><td class="muted">Phone</td><td>{{ employee.phone }}</td></tr>
+            <tr><td class="muted">Joined</td><td>{{ employee.join_date|date:"d M Y" }}</td></tr>
+            <tr><td class="muted">Basic salary</td><td>৳ {{ employee.basic_salary }}</td></tr>
+            <tr><td class="muted">Address</td><td>{{ employee.address|default:"-" }}</td></tr>
         </table>
     </div>
 </div>

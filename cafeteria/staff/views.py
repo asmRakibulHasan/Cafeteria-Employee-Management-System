@@ -531,7 +531,8 @@ def my_panel(request):
         return redirect('dashboard')
 
     employee = request.user.employee
-    year = date.today().year
+    today = date.today()
+    year = today.year
     used = leave_used(employee, year)
     sent = False
 
@@ -551,10 +552,32 @@ def my_panel(request):
 
     my_leaves = LeaveRequest.objects.filter(employee=employee).order_by('-applied_on')
 
+    today_shifts = ShiftAssignment.objects.filter(employee=employee, date=today).order_by('shift__start_time')
+    today_attendance = Attendance.objects.filter(employee=employee, date=today).first()
+
+    start = today
+    while start.weekday() != 5:
+        start = start - timedelta(days=1)
+    week = []
+    for i in range(6):
+        day = start + timedelta(days=i)
+        shifts = ShiftAssignment.objects.filter(employee=employee, date=day).order_by('shift__start_time')
+        week.append({'day': day, 'shifts': shifts})
+
+    attendances = Attendance.objects.filter(employee=employee).order_by('-date')[:7]
+    slips = Payroll.objects.filter(employee=employee).order_by('-month')
+
     return render(request, 'my_panel.html', {
         'employee': employee,
         'form': form,
         'sent': sent,
         'my_leaves': my_leaves,
         'leave_left': 14 - used,
+        'today': today,
+        'today_shifts': today_shifts,
+        'today_attendance': today_attendance,
+        'week': week,
+        'attendances': attendances,
+        'slips': slips,
+        'last_slip': slips.first(),
     })

@@ -535,3 +535,7 @@ td {
     color: #9A2B1A;
     font-weight: 700;
 }
+
+.today-row {
+    background: #FDF6E3;
+}
