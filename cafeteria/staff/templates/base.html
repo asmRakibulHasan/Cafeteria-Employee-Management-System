@@ -1,0 +1,41 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}CafeStaff{% endblock %}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'style.css' %}">
+</head>
+<body>
+<div class="app">
+    <div class="sidebar">
+        <div class="brand">CafeStaff<small>Campus Cafeteria</small></div>
+
+        <div class="nav">
+            {% if user.is_staff %}
+                <a href="{% url 'dashboard' %}" {% if request.path == '/' %}class="active"{% endif %}>Dashboard</a>
+            {% else %}
+                <a href="{% url 'my_panel' %}" {% if request.path == '/my-panel/' %}class="active"{% endif %}>My Panel</a>
+            {% endif %}
+        </div>
+
+        <div class="me">
+            {% if user.is_staff %}
+                <strong>{{ user.first_name }} {{ user.last_name }}</strong>
+                Manager
+            {% else %}
+                <strong>{{ user.employee.name }}</strong>
+                Staff
+            {% endif %}
+            · <a href="{% url 'logout' %}">Log out</a>
+        </div>
+    </div>
+
+    <div class="main">
+        {% block content %}{% endblock %}
+    </div>
+</div>
+</body>
+</html>

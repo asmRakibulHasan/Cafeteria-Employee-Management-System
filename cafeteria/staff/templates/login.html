@@ -1,0 +1,42 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - CafeStaff</title>
+    <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'style.css' %}">
+</head>
+<body>
+<div class="login-page">
+    <div class="login-left">
+        <div class="brand">CafeStaff</div>
+        <h1>Run the cafeteria team from one place.</h1>
+        <p>Staff records, daily shifts, attendance, leave and monthly salary for the campus cafeteria.</p>
+    </div>
+
+    <div class="login-right">
+        <form method="post" class="login-form">
+            {% csrf_token %}
+            <h2>Sign in</h2>
+            <p class="muted">Use the account your manager gave you.</p>
+
+            {% if error %}
+                <p class="error">{{ error }}</p>
+            {% endif %}
+
+            <label for="username">Username</label>
+            <input type="text" name="username" id="username" required>
+
+            <label for="password">Password</label>
+            <input type="password" name="password" id="password" required>
+
+            <button type="submit" class="btn">Sign in</button>
+
+            <p class="note">Demo login: <b>admin / admin123</b> (manager) or <b>rahim / staff123</b> (staff)</p>
+        </form>
+    </div>
+</div>
+</body>
+</html>
