@@ -1,0 +1,87 @@
+{% extends 'base.html' %}
+
+{% block title %}Shift Schedule - CafeStaff{% endblock %}
+
+{% block content %}
+<div class="top">
+    <div>
+        <h1>Shift schedule</h1>
+        <p class="muted">Cafeteria is closed on Friday</p>
+    </div>
+    <div class="week-nav">
+        <a href="?start={{ prev_week|date:'Y-m-d' }}" class="btn btn-light">← Previous</a>
+        <b>{{ days.0|date:"j M" }} – {{ days.5|date:"j M Y" }}</b>
+        <a href="?start={{ next_week|date:'Y-m-d' }}" class="btn btn-light">Next →</a>
+    </div>
+</div>
+
+<div class="card table-box">
+    <table class="schedule">
+        <tr>
+            <th>Shift</th>
+            {% for day in days %}
+                <th {% if day == today %}class="today"{% endif %}>
+                    {{ day|date:"D" }}{% if day == today %} · Today{% endif %}<br>
+                    <span class="muted">{{ day|date:"j M" }}</span>
+                </th>
+            {% endfor %}
+        </tr>
+        {% for row in rows %}
+        <tr>
+            <td>
+                <b>{{ row.shift.name }}</b><br>
+                <span class="muted">{{ row.shift.start_time|time:"H:i" }} – {{ row.shift.end_time|time:"H:i" }}</span>
+            </td>
+            {% for cell in row.cells %}
+            <td {% if cell.day == today %}class="today"{% endif %}>
+                {% for a in cell.people %}
+                    <form method="post" action="{% url 'shift_remove' a.id %}" class="person">
+                        {% csrf_token %}
+                        {{ a.employee.name }}
+                        <button type="submit" title="Remove">×</button>
+                    </form>
+                {% empty %}
+                    <span class="muted">-</span>
+                {% endfor %}
+            </td>
+            {% endfor %}
+        </tr>
+        {% endfor %}
+    </table>
+</div>
+
+<div class="card">
+    <h2>Assign a shift</h2>
+
+    {% if error %}
+        <p class="error">{{ error }}</p>
+    {% endif %}
+
+    <form method="post" class="filters">
+        {% csrf_token %}
+        <div>
+            <label for="employee">Employee</label>
+            <select name="employee" id="employee" required>
+                {% for e in employees %}
+                    <option value="{{ e.id }}">{{ e.name }} ({{ e.department.name }})</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <label for="shift">Shift</label>
+            <select name="shift" id="shift" required>
+                {% for s in all_shifts %}
+                    <option value="{{ s.id }}">{{ s.name }} {{ s.start_time|time:"H:i" }}–{{ s.end_time|time:"H:i" }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <label for="date">Date</label>
+            <input type="date" name="date" id="date" value="{{ today|date:'Y-m-d' }}" required>
+        </div>
+        <div>
+            <button type="submit" class="btn">Assign</button>
+        </div>
+    </form>
+</div>
+{% endblock %}

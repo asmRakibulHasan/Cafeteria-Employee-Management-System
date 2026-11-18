@@ -363,3 +363,37 @@ td {
         gap: 0;
     }
 }
+
+.week-nav {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.schedule td, .schedule th {
+    vertical-align: top;
+    border-right: 1px solid #EEE9DD;
+}
+
+.schedule .today {
+    background: #FDF6E3;
+}
+
+.person {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #F1F6F3;
+    border-radius: 6px;
+    padding: 4px 8px;
+    margin-bottom: 4px;
+    font-size: 13px;
+}
+
+.person button {
+    border: none;
+    background: none;
+    color: #9A2B1A;
+    font-size: 16px;
+    cursor: pointer;
+}

@@ -1,9 +1,9 @@
-from datetime import date
+from datetime import date, datetime, timedelta
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
-from .models import Department, Employee, Attendance, LeaveRequest
+from .models import Department, Employee, Shift, ShiftAssignment, Attendance, LeaveRequest
 from .forms import EmployeeForm
 
 
@@ -160,6 +160,69 @@ def employee_delete(request, id):
         return redirect('employee_list')
 
     return render(request, 'employee_delete.html', {'employee': employee})
+
+
+@login_required
+def shifts(request):
+    if not request.user.is_staff:
+        return redirect('my_panel')
+
+    error = ''
+    if request.method == 'POST':
+        employee = get_object_or_404(Employee, id=request.POST['employee'])
+        shift = get_object_or_404(Shift, id=request.POST['shift'])
+        day = datetime.strptime(request.POST['date'], '%Y-%m-%d').date()
+
+        if day.weekday() == 4:
+            error = 'Cafeteria is closed on Friday.'
+        elif ShiftAssignment.objects.filter(employee=employee, shift=shift, date=day).exists():
+            error = employee.name + ' already has this shift on that day.'
+        else:
+            ShiftAssignment.objects.create(employee=employee, shift=shift, date=day)
+            return redirect('/shifts/?start=' + str(day))
+
+    today = date.today()
+    if request.GET.get('start'):
+        start = datetime.strptime(request.GET['start'], '%Y-%m-%d').date()
+    else:
+        start = today
+    while start.weekday() != 5:
+        start = start - timedelta(days=1)
+
+    days = []
+    for i in range(6):
+        days.append(start + timedelta(days=i))
+
+    rows = []
+    for shift in Shift.objects.all().order_by('start_time'):
+        cells = []
+        for day in days:
+            people = ShiftAssignment.objects.filter(shift=shift, date=day)
+            cells.append({'day': day, 'people': people})
+        rows.append({'shift': shift, 'cells': cells})
+
+    return render(request, 'shifts.html', {
+        'rows': rows,
+        'days': days,
+        'today': today,
+        'prev_week': start - timedelta(days=7),
+        'next_week': start + timedelta(days=7),
+        'employees': Employee.objects.filter(is_active=True),
+        'all_shifts': Shift.objects.all().order_by('start_time'),
+        'error': error,
+    })
+
+
+@login_required
+def shift_remove(request, id):
+    if not request.user.is_staff:
+        return redirect('my_panel')
+
+    assignment = get_object_or_404(ShiftAssignment, id=id)
+    day = assignment.date
+    if request.method == 'POST':
+        assignment.delete()
+    return redirect('/shifts/?start=' + str(day))
 
 
 @login_required
