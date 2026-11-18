@@ -226,5 +226,72 @@ def shift_remove(request, id):
 
 
 @login_required
+def attendance(request):
+    if not request.user.is_staff:
+        return redirect('my_panel')
+
+    if request.GET.get('date'):
+        day = datetime.strptime(request.GET['date'], '%Y-%m-%d').date()
+    else:
+        day = date.today()
+
+    on_leave = []
+    employees = []
+    for e in Employee.objects.filter(is_active=True).order_by('id'):
+        if LeaveRequest.objects.filter(employee=e, status='Approved', from_date__lte=day, to_date__gte=day).exists():
+            on_leave.append(e)
+        else:
+            employees.append(e)
+
+    if request.method == 'POST':
+        for e in employees:
+            if 'all_present' in request.POST:
+                status = 'Present'
+            else:
+                status = request.POST.get('status_' + str(e.id), '')
+            note = request.POST.get('note_' + str(e.id), '')
+
+            if status != '':
+                old = Attendance.objects.filter(employee=e, date=day).first()
+                if old:
+                    old.status = status
+                    old.note = note
+                    old.save()
+                else:
+                    Attendance.objects.create(employee=e, date=day, status=status, note=note)
+        return redirect('/attendance/?date=' + str(day) + '&saved=1')
+
+    rows = []
+    present = 0
+    late = 0
+    absent = 0
+    not_marked = 0
+    for e in employees:
+        a = Attendance.objects.filter(employee=e, date=day).first()
+        if a:
+            rows.append({'employee': e, 'status': a.status, 'note': a.note})
+            if a.status == 'Present':
+                present = present + 1
+            elif a.status == 'Late':
+                late = late + 1
+            else:
+                absent = absent + 1
+        else:
+            rows.append({'employee': e, 'status': '', 'note': ''})
+            not_marked = not_marked + 1
+
+    return render(request, 'attendance.html', {
+        'day': day,
+        'rows': rows,
+        'on_leave': on_leave,
+        'present': present,
+        'late': late,
+        'absent': absent,
+        'not_marked': not_marked,
+        'saved': request.GET.get('saved'),
+    })
+
+
+@login_required
 def my_panel(request):
     return render(request, 'my_panel.html')

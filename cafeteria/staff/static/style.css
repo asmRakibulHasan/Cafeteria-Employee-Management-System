@@ -397,3 +397,30 @@ td {
     font-size: 16px;
     cursor: pointer;
 }
+
+.success {
+    background: #DCEFE4;
+    color: #1A5A3C;
+    padding: 10px 12px;
+    border-radius: 8px;
+}
+
+.stats {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+}
+
+.choice {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0 14px 0 0;
+    font-weight: 400;
+}
+
+.choice input {
+    width: 16px;
+    height: 16px;
+}

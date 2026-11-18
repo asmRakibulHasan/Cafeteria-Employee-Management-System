@@ -1,0 +1,71 @@
+{% extends 'base.html' %}
+
+{% block title %}Attendance - CafeStaff{% endblock %}
+
+{% block content %}
+<h1>Mark attendance</h1>
+<p class="muted">Choose a date, then pick Present, Late or Absent for each person</p>
+
+<div class="card">
+    <form method="get" class="filters">
+        <div>
+            <label for="date">Date</label>
+            <input type="date" name="date" id="date" value="{{ day|date:'Y-m-d' }}">
+        </div>
+        <div>
+            <button type="submit" class="btn btn-light">Show</button>
+        </div>
+    </form>
+
+    {% if saved %}
+        <p class="success">Attendance saved for {{ day|date:"j F Y" }}.</p>
+    {% endif %}
+
+    <div class="stats">
+        <span class="badge green">Present {{ present }}</span>
+        <span class="badge yellow">Late {{ late }}</span>
+        <span class="badge red">Absent {{ absent }}</span>
+        <span class="badge grey">Not marked {{ not_marked }}</span>
+    </div>
+
+    {% if on_leave %}
+        <p class="muted">
+            On approved leave (not listed):
+            {% for e in on_leave %}{{ e.name }}{% if not forloop.last %}, {% endif %}{% endfor %}
+        </p>
+    {% endif %}
+
+    <form method="post">
+        {% csrf_token %}
+        <div class="table-box">
+            <table>
+                <tr>
+                    <th>Employee</th>
+                    <th>Department</th>
+                    <th>Status</th>
+                    <th>Note</th>
+                </tr>
+                {% for row in rows %}
+                <tr>
+                    <td>{{ row.employee.name }}</td>
+                    <td class="muted">{{ row.employee.department.name }}</td>
+                    <td>
+                        <label class="choice"><input type="radio" name="status_{{ row.employee.id }}" value="Present" {% if row.status == 'Present' %}checked{% endif %}> Present</label>
+                        <label class="choice"><input type="radio" name="status_{{ row.employee.id }}" value="Late" {% if row.status == 'Late' %}checked{% endif %}> Late</label>
+                        <label class="choice"><input type="radio" name="status_{{ row.employee.id }}" value="Absent" {% if row.status == 'Absent' %}checked{% endif %}> Absent</label>
+                    </td>
+                    <td><input type="text" name="note_{{ row.employee.id }}" value="{{ row.note }}" placeholder="optional"></td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="4" class="muted">No employee to mark.</td></tr>
+                {% endfor %}
+            </table>
+        </div>
+
+        <div class="buttons">
+            <button type="submit" class="btn">Save attendance</button>
+            <button type="submit" name="all_present" class="btn btn-light">Mark all present</button>
+        </div>
+    </form>
+</div>
+{% endblock %}
