@@ -451,3 +451,34 @@ td {
 .inline {
     display: inline;
 }
+
+.total td {
+    font-weight: 700;
+    border-top: 2px solid #DCD6C8;
+}
+
+.slip {
+    max-width: 520px;
+}
+
+.slip table td:last-child {
+    text-align: right;
+}
+
+.slip .net td {
+    font-size: 20px;
+    font-weight: 700;
+    border-top: 2px solid #23261F;
+}
+
+@media print {
+    .sidebar, .no-print {
+        display: none;
+    }
+    .main {
+        padding: 0;
+    }
+    .card {
+        border: none;
+    }
+}

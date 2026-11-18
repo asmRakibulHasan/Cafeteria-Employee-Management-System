@@ -20,6 +20,7 @@
                 <a href="{% url 'shifts' %}" {% if '/shifts/' in request.path %}class="active"{% endif %}>Shift Schedule</a>
                 <a href="{% url 'attendance' %}" {% if '/attendance/' in request.path %}class="active"{% endif %}>Attendance</a>
                 <a href="{% url 'leave_list' %}" {% if '/leave/' in request.path %}class="active"{% endif %}>Leave Requests</a>
+                <a href="{% url 'payroll' %}" {% if '/payroll/' in request.path %}class="active"{% endif %}>Payroll</a>
             {% else %}
                 <a href="{% url 'my_panel' %}" {% if request.path == '/my-panel/' %}class="active"{% endif %}>My Panel</a>
             {% endif %}

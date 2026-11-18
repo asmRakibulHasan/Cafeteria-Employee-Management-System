@@ -15,5 +15,7 @@ urlpatterns = [
     path('attendance/', views.attendance, name='attendance'),
     path('leave/', views.leave_list, name='leave_list'),
     path('leave/<int:id>/update/', views.leave_update, name='leave_update'),
+    path('payroll/', views.payroll, name='payroll'),
+    path('payroll/<int:id>/', views.salary_slip, name='salary_slip'),
     path('my-panel/', views.my_panel, name='my_panel'),
 ]

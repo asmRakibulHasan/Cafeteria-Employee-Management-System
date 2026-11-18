@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+
+{% block title %}Salary Slip - CafeStaff{% endblock %}
+
+{% block content %}
+<p class="muted no-print">
+    {% if user.is_staff %}
+        <a href="/payroll/?month={{ p.month }}">Payroll</a> / Salary slip
+    {% else %}
+        <a href="{% url 'my_panel' %}">My Panel</a> / Salary slip
+    {% endif %}
+</p>
+
+<div class="card slip">
+    <h2>CafeStaff · Campus Cafeteria</h2>
+    <p class="muted">Pay slip for {{ month_date|date:"F Y" }}</p>
+
+    <p>
+        <b>{{ p.employee.name }}</b><br>
+        <span class="muted">{{ p.employee.position }} · {{ p.employee.department.name }} · ID #{{ p.employee.id }}</span>
+    </p>
+
+    <table>
+        <tr>
+            <td>Basic salary</td>
+            <td>৳ {{ p.basic }}</td>
+        </tr>
+        <tr>
+            <td>Absent ({{ p.absent_days }} days × ৳ {{ per_day }})</td>
+            <td>− ৳ {{ p.deduction }}</td>
+        </tr>
+        <tr>
+            <td>Bonus</td>
+            <td>+ ৳ {{ p.bonus }}</td>
+        </tr>
+        <tr class="net">
+            <td>Net pay</td>
+            <td>৳ {{ p.net_salary }}</td>
+        </tr>
+    </table>
+
+    <p>
+        Status:
+        {% if p.is_paid %}
+            <span class="badge green">Paid</span>
+        {% else %}
+            <span class="badge yellow">Unpaid</span>
+        {% endif %}
+    </p>
+</div>
+
+{% if user.is_staff and not p.is_paid %}
+<div class="card slip no-print">
+    <form method="post" class="filters">
+        {% csrf_token %}
+        <div>
+            <label for="bonus">Bonus (৳)</label>
+            <input type="number" name="bonus" id="bonus" value="{{ p.bonus }}" min="0">
+        </div>
+        <div>
+            <button type="submit" class="btn btn-light">Save bonus</button>
+        </div>
+    </form>
+    <form method="post">
+        {% csrf_token %}
+        <button type="submit" name="paid" class="btn">Mark as paid</button>
+    </form>
+</div>
+{% endif %}
+
+<p class="muted no-print">Press Ctrl + P (or Cmd + P on Mac) to print this slip.</p>
+{% endblock %}

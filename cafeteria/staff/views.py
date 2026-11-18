@@ -3,7 +3,7 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
-from .models import Department, Employee, Shift, ShiftAssignment, Attendance, LeaveRequest
+from .models import Department, Employee, Shift, ShiftAssignment, Attendance, LeaveRequest, Payroll
 from .forms import EmployeeForm, LeaveForm
 
 
@@ -329,6 +329,70 @@ def leave_update(request, id):
         leave.status = request.POST['status']
         leave.save()
     return redirect('leave_list')
+
+
+@login_required
+def payroll(request):
+    if not request.user.is_staff:
+        return redirect('my_panel')
+
+    month = request.GET.get('month', date.today().strftime('%Y-%m'))
+    month_date = datetime.strptime(month + '-01', '%Y-%m-%d').date()
+
+    if request.method == 'POST':
+        for e in Employee.objects.filter(is_active=True):
+            absent = Attendance.objects.filter(employee=e, status='Absent', date__year=month_date.year, date__month=month_date.month).count()
+            p = Payroll.objects.filter(employee=e, month=month).first()
+            if p is None:
+                p = Payroll(employee=e, month=month, bonus=0)
+            if not p.is_paid:
+                p.basic = e.basic_salary
+                p.absent_days = absent
+                p.deduction = round(e.basic_salary / 30 * absent)
+                p.net_salary = p.basic - p.deduction + p.bonus
+                p.save()
+        return redirect('/payroll/?month=' + month)
+
+    payrolls = Payroll.objects.filter(month=month).order_by('employee__id')
+    total_basic = 0
+    total_deduction = 0
+    total_bonus = 0
+    total_net = 0
+    for p in payrolls:
+        total_basic = total_basic + p.basic
+        total_deduction = total_deduction + p.deduction
+        total_bonus = total_bonus + p.bonus
+        total_net = total_net + p.net_salary
+
+    return render(request, 'payroll.html', {
+        'month': month,
+        'month_date': month_date,
+        'payrolls': payrolls,
+        'total_basic': total_basic,
+        'total_deduction': total_deduction,
+        'total_bonus': total_bonus,
+        'total_net': total_net,
+    })
+
+
+@login_required
+def salary_slip(request, id):
+    p = get_object_or_404(Payroll, id=id)
+    if not request.user.is_staff and p.employee.user != request.user:
+        return redirect('my_panel')
+
+    if request.method == 'POST' and request.user.is_staff:
+        if 'paid' in request.POST:
+            p.is_paid = True
+        else:
+            p.bonus = int(request.POST['bonus'])
+            p.net_salary = p.basic - p.deduction + p.bonus
+        p.save()
+        return redirect('salary_slip', id=p.id)
+
+    month_date = datetime.strptime(p.month + '-01', '%Y-%m-%d').date()
+    per_day = round(p.basic / 30)
+    return render(request, 'salary_slip.html', {'p': p, 'month_date': month_date, 'per_day': per_day})
 
 
 @login_required

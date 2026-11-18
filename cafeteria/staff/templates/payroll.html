@@ -1,0 +1,76 @@
+{% extends 'base.html' %}
+
+{% block title %}Payroll - CafeStaff{% endblock %}
+
+{% block content %}
+<h1>Payroll</h1>
+<p class="muted">Net salary = Basic − (Basic ÷ 30 × absent days) + Bonus</p>
+
+<div class="card">
+    <form method="get" class="filters">
+        <div>
+            <label for="month">Month</label>
+            <input type="month" name="month" id="month" value="{{ month }}">
+        </div>
+        <div>
+            <button type="submit" class="btn btn-light">Show</button>
+        </div>
+    </form>
+
+    <form method="post">
+        {% csrf_token %}
+        <button type="submit" class="btn">Generate payroll for {{ month_date|date:"F Y" }}</button>
+    </form>
+    <p class="muted">Generate again after marking attendance. Paid salaries are not changed.</p>
+</div>
+
+<div class="card">
+    <h2>{{ month_date|date:"F Y" }}</h2>
+    <div class="table-box">
+        <table>
+            <tr>
+                <th>Employee</th>
+                <th>Basic</th>
+                <th>Absent</th>
+                <th>Deduction</th>
+                <th>Bonus</th>
+                <th>Net salary</th>
+                <th>Status</th>
+                <th></th>
+            </tr>
+            {% for p in payrolls %}
+            <tr>
+                <td>{{ p.employee.name }}</td>
+                <td>৳ {{ p.basic }}</td>
+                <td>{{ p.absent_days }}</td>
+                <td>− ৳ {{ p.deduction }}</td>
+                <td>+ ৳ {{ p.bonus }}</td>
+                <td><b>৳ {{ p.net_salary }}</b></td>
+                <td>
+                    {% if p.is_paid %}
+                        <span class="badge green">Paid</span>
+                    {% else %}
+                        <span class="badge yellow">Unpaid</span>
+                    {% endif %}
+                </td>
+                <td><a href="{% url 'salary_slip' p.id %}" class="btn btn-light btn-small">Slip</a></td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="8" class="muted">No payroll for this month yet. Click "Generate payroll".</td></tr>
+            {% endfor %}
+            {% if payrolls %}
+            <tr class="total">
+                <td>Total ({{ payrolls.count }})</td>
+                <td>৳ {{ total_basic }}</td>
+                <td></td>
+                <td>− ৳ {{ total_deduction }}</td>
+                <td>+ ৳ {{ total_bonus }}</td>
+                <td>৳ {{ total_net }}</td>
+                <td></td>
+                <td></td>
+            </tr>
+            {% endif %}
+        </table>
+    </div>
+</div>
+{% endblock %}
